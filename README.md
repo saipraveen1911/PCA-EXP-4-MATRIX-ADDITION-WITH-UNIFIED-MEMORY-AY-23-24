@@ -1,9 +1,9 @@
 # PCA-EXP-4-MATRIX-ADDITION-WITH-UNIFIED-MEMORY AY 23-24
 <h3>AIM:</h3>
-<h3>ENTER YOUR NAME</h3>
-<h3>ENTER YOUR REGISTER NO</h3>
-<h3>EX. NO</h3>
-<h3>DATE</h3>
+<h3>ENTER YOUR NAME Sai Praveen C
+<h3>ENTER YOUR REGISTER NO 212225230239
+<h3>EX. NO 04
+<h3>DATE 04/12/2026
 <h1> <align=center> MATRIX ADDITION WITH UNIFIED MEMORY </h3>
   Refer to the program sumMatrixGPUManaged.cu. Would removing the memsets below affect performance? If you can, check performance with nvprof or nvvp.</h3>
 
@@ -39,10 +39,104 @@ Allocate Host Memory
 22.	Reset the device using cudaDeviceReset and return from the main function.
 
 ## PROGRAM:
-TYPE YOUR CODE HERE
+
+```
+#include <stdio.h>
+#include <stdlib.h>
+#include <cuda_runtime.h>
+
+#define N 1024
+
+// Initialize matrix with random values
+void initialData(float *ip, int size)
+{
+    for (int i = 0; i < size; i++)
+        ip[i] = (float)(rand() % 100);
+}
+
+// Matrix addition on CPU
+void sumMatrixOnHost(float *A, float *B, float *C, int size)
+{
+    for (int i = 0; i < size; i++)
+        C[i] = A[i] + B[i];
+}
+
+// CUDA kernel for matrix addition
+__global__ void sumMatrixOnGPU(float *A, float *B, float *C, int size)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+
+    if (idx < size)
+        C[idx] = A[idx] + B[idx];
+}
+
+// Verify GPU result
+void checkResult(float *hostRef, float *gpuRef, int size)
+{
+    for (int i = 0; i < size; i++)
+    {
+        if (abs((int)(hostRef[i] - gpuRef[i])) > 0)
+        {
+            printf("Results do not match!\n");
+            return;
+        }
+    }
+    printf("Results match successfully!\n");
+}
+
+int main()
+{
+    int size = N * N;
+    size_t bytes = size * sizeof(float);
+
+    float *A, *B, *hostRef, *gpuRef;
+
+    // Allocate unified memory
+    cudaMallocManaged(&A, bytes);
+    cudaMallocManaged(&B, bytes);
+    cudaMallocManaged(&hostRef, bytes);
+    cudaMallocManaged(&gpuRef, bytes);
+
+    // Initialize matrices
+    initialData(A, size);
+    initialData(B, size);
+
+    // Matrix addition on CPU
+    sumMatrixOnHost(A, B, hostRef, size);
+
+    // Kernel configuration
+    int threads = 256;
+    int blocks = (size + threads - 1) / threads;
+
+    // Warm-up kernel
+    sumMatrixOnGPU<<<blocks, threads>>>(A, B, gpuRef, size);
+    cudaDeviceSynchronize();
+
+    // GPU execution
+    sumMatrixOnGPU<<<blocks, threads>>>(A, B, gpuRef, size);
+    cudaDeviceSynchronize();
+
+    // Check results
+    checkResult(hostRef, gpuRef, size);
+
+    printf("Matrix Size: %d x %d\n", N, N);
+    printf("Matrix Addition Completed Successfully!\n");
+
+    // Free unified memory
+    cudaFree(A);
+    cudaFree(B);
+    cudaFree(hostRef);
+    cudaFree(gpuRef);
+
+    cudaDeviceReset();
+
+    return 0;
+}
+```
 
 ## OUTPUT:
-SHOW YOUR OUTPUT HERE
+
+<img width="1136" height="737" alt="image" src="https://github.com/user-attachments/assets/f9caa104-784b-4ec8-a266-81eb6ca6530e" />
 
 ## RESULT:
 Thus the program has been executed by using unified memory. It is observed that removing memset function has given less/more_______________time.
